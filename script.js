@@ -1,4 +1,118 @@
 /* =========================================================
+   INTRO CINÉMATIQUE — SPLIT-FLAP
+   ========================================================= */
+
+(function initIntro() {
+  const introScreen = document.getElementById('intro-screen');
+  if (!introScreen) return;
+
+  const skipBtn    = document.getElementById('skip-btn');
+  const monogram   = document.getElementById('monogram');
+  const rowYasmine = document.getElementById('row-yasmine');
+  const rowAmalou  = document.getElementById('row-amalou');
+
+  // 🔧 Personnalise ici
+  const LINE_1 = 'YASMINE';
+  const LINE_2 = 'DEFFOUS';   // ou 'AMALOU'
+
+  function wait(ms) {
+    return new Promise(res => setTimeout(res, ms));
+  }
+
+  function buildRow(container, text) {
+    container.innerHTML = '';
+    [...text].forEach(char => {
+      const tile = document.createElement('div');
+      tile.className = 'flap-tile';
+
+      const inner = document.createElement('div');
+      inner.className = 'flap-inner';
+
+      const face = document.createElement('div');
+      face.className = 'flap-face';
+      face.textContent = char === ' ' ? '' : char;
+
+      inner.appendChild(face);
+      tile.appendChild(inner);
+      container.appendChild(tile);
+    });
+    return container.querySelectorAll('.flap-tile');
+  }
+
+  function revealTiles(tiles, startDelay = 0, step = 90) {
+    return new Promise(resolve => {
+      tiles.forEach((tile, i) => {
+        setTimeout(() => {
+          tile.classList.add('revealed');
+          setTimeout(() => tile.classList.add('flip'), 10);
+          if (i === tiles.length - 1) {
+            setTimeout(() => {
+              tiles.forEach(t => t.classList.remove('flip'));
+              resolve();
+            }, 600);
+          }
+        }, startDelay + i * step);
+      });
+    });
+  }
+
+  async function runIntro() {
+    document.body.classList.add('loading');
+
+    // 1) Monogramme
+    monogram.classList.add('active');
+    await wait(1100);
+    monogram.classList.remove('active');
+    monogram.classList.add('fade-out');
+    await wait(600);
+    monogram.classList.remove('fade-out');
+
+    // 2) Ligne 1
+    const tiles1 = buildRow(rowYasmine, LINE_1);
+    await revealTiles(tiles1, 150, 95);
+    await wait(500);
+
+    // 3) Ligne 2
+    const tiles2 = buildRow(rowAmalou, LINE_2);
+    await revealTiles(tiles2, 150, 95);
+    await wait(900);
+
+    // 4) Sortie cinématique
+    rowYasmine.classList.add('depart-top');
+    rowAmalou.classList.add('depart-bottom');
+
+    await wait(1000);
+    introScreen.classList.add('hidden');
+
+    // 5) Nettoyage
+    await wait(800);
+    introScreen.remove();
+    document.body.classList.remove('loading');
+
+    if (typeof window.onIntroFinished === 'function') {
+      window.onIntroFinished();
+    }
+  }
+
+  // Skip
+  let skipped = false;
+  function skipIntro() {
+    if (skipped) return;
+    skipped = true;
+    introScreen.classList.add('hidden');
+    setTimeout(() => {
+      introScreen.remove();
+      document.body.classList.remove('loading');
+      if (typeof window.onIntroFinished === 'function') {
+        window.onIntroFinished();
+      }
+    }, 500);
+  }
+  skipBtn.addEventListener('click', skipIntro);
+
+  if (document.readyState === 'complete') runIntro();
+  else window.addEventListener('load', runIntro);
+})();/* =========================================================
    YASMINE — PORTFOLIO INTERACTIONS
    All the JS in one clean file, organized by feature.
    ========================================================= */
